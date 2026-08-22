@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>彩蛋記憶大冒險</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #a8ede, #fed6e3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 16:9 嚴格比例置中容器 (1280x720) */
+        .game-container {
+            width: 1280px;
+            height: 720px;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 頂部資訊列 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #f1f2f6;
+            padding-bottom: 20px;
+        }
+
+        .title {
+            font-size: 32px;
+            color: #ff6b81;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 30px;
+            font-size: 20px;
+            color: #57606f;
+        }
+
+        .stats span {
+            font-weight: bold;
+            color: #2f3542;
+        }
+
+        /* 全螢幕切換按鈕 */
+        .fullscreen-btn {
+            background-color: #f1f2f6;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            color: #57606f;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .fullscreen-btn:hover {
+            background-color: #dfe4ea;
+            color: #2f3542;
+        }
+
+        /* 遊戲主畫面區域 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .instruction {
+            font-size: 26px;
+            color: #2f3542;
+            margin-bottom: 25px;
+            font-weight: 700;
+            min-height: 40px;
+            text-align: center;
+        }
+
+        /* 網格與彩蛋區 (自動依網格大小調整) */
+        .grid {
+            display: grid;
+            gap: 20px;
+            justify-content: center;
+            align-content: center;
+        }
+
+        .cell {
+            background-color: #f8f9fa;
+            border: 4px dashed #dfe4ea;
+            border-radius: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.03);
+        }
+
+        .cell:hover {
+            border-color: #ff6b81;
+            background-color: #fff0f3;
+            transform: scale(1.03);
+        }
+
+        .cell.disabled {
+            cursor: default;
+        }
+        .cell.disabled:hover {
+            border-color: #dfe4ea;
+            background-color: #f8f9fa;
+            transform: none;
+        }
+
+        /* 彩蛋立體樣式與彈跳動畫 */
+        .egg {
+            width: 75%;
+            height: 85%;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            box-shadow: inset -6px -6px 15px rgba(0,0,0,0.25), 0 8px 15px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            animation: popIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+        }
+
+        .egg::after {
+            content: '';
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            width: 15px;
+            height: 25px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            transform: rotate(-30deg);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-20deg); }
+            80% { transform: scale(1.1) rotate(10deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        /* 標籤提示文字 */
+        .cell-label {
+            position: absolute;
+            bottom: 8px;
+            font-size: 14px;
+            color: #a4b0be;
+            font-weight: bold;
+        }
+
+        /* 按鈕樣式 */
+        .btn {
+            background-color: #ff6b81;
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            font-size: 22px;
+            border-radius: 35px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(255, 107, 129, 0.4);
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background-color: #ff4757;
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(255, 107, 129, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* 遮罩或彈跳窗訊息 */
+        .overlay-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.92);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            text-align: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .overlay-screen h2 {
+            font-size: 48px;
+            color: #2f3542;
+            margin-bottom: 15px;
+        }
+
+        .overlay-screen p {
+            font-size: 22px;
+            color: #57606f;
+            margin-bottom: 35px;
+            max-width: 600px;
+            line-height: 1.5;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 動態回饋提示文字 */
+        .feedback-pop {
+            position: absolute;
+            font-size: 32px;
+            font-weight: bold;
+            animation: floatUp 0.8s ease-out forwards;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            100% { opacity: 0; transform: translateY(-60px) scale(1.2); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="game-container">
+        <!-- 頂部資訊列 -->
+        <div class="header">
+            <div class="title">🥚 尋找彩蛋樂趣</div>
+            <div class="header-right">
+                <div class="stats">
+                    <div>關卡: <span id="level-val">1</span></div>
+                    <div>得分: <span id="score-val">0</span></div>
+                </div>
+                <button class="fullscreen-btn" onclick="toggleFullscreen()" id="fs-btn">⛶ 全螢幕</button>
+            </div>
+        </div>
+
+        <!-- 主遊戲區 -->
+        <div class="main-content">
+            <div class="instruction" id="instruction">準備好挑戰記憶力了嗎？</div>
+            <div class="grid" id="grid">
+                <!-- 網格由 JS 動態生成 -->
+            </div>
+        </div>
+
+        <!-- 開始畫面覆蓋層 -->
+        <div id="start-screen" class="overlay-screen">
+            <h2>🥚 尋找彩蛋樂趣 🐰</h2>
+            <p>仔細觀察彩蛋的顏色與位置！記憶時間結束後，彩蛋會被遮蓋，請依照題目精準找出來！隨著關卡推進，網格與彩蛋會變多，記憶時間也會縮短喔！</p>
+            <button class="btn" onclick="startGame()">開始遊戲</button>
+        </div>
+
+        <!-- 遊戲結束畫面覆蓋層 -->
+        <div id="game-over-screen" class="overlay-screen hidden">
+            <h2 id="result-title">遊戲結束</h2>
+            <p id="result-desc">你在第 1 關答錯囉！最終得分：0</p>
+            <button class="btn" onclick="startGame()">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        // 彩蛋可用顏色庫
+        const colorPalette = [
+            { name: '紅色', code: '#ff4757' },
+            { name: '綠色', code: '#2ed573' },
+            { name: '黃色', code: '#ffa502' },
+            { name: '紫色', code: '#9b59b6' },
+            { name: '粉紅', code: '#ff6b81' },
+            { name: '藍色', code: '#1e90ff' },
+            { name: '青色', code: '#00d2d3' },
+            { name: '橘色', code: '#ff7f50' }
+        ];
+
+        let level = 1;
+        let score = 0;
+        let gridCols = 3;
+        let gridRows = 2;
+        let totalCells = 6;
+        let eggCount = 3;
+        let memoryTime = 3000; // 初始記憶時間 3 秒
+
+        let eggs = []; // 儲存格子內彩蛋物件
+        let targetEgg = null; // 當前題目目標
+        let gameState = 'IDLE'; // IDLE, MEMORY, CHOOSE, RESULT
+
+        const gridEl = document.getElementById('grid');
+        const instructionEl = document.getElementById('instruction');
+        const levelValEl = document.getElementById('level-val');
+        const scoreValEl = document.getElementById('score-val');
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const resultTitle = document.getElementById('result-title');
+        const resultDesc = document.getElementById('result-desc');
+        const fsBtn = document.getElementById('fs-btn');
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.error(`無法切換全螢幕: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // 監聽全螢幕狀態改變按鈕圖示與文字
+        document.addEventListener('fullscreenchange', () => {
+            if (document.fullscreenElement) {
+                fsBtn.innerText = "🗗 縮小";
+            } else {
+                fsBtn.innerText = "⛶ 全螢幕";
+            }
+        });
+
+        function startGame() {
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            level = 1;
+            score = 0;
+            updateStats();
+            setupLevelParameters();
+            nextLevel();
+        }
+
+        function updateStats() {
+            levelValEl.innerText = level;
+            scoreValEl.innerText = score;
+        }
+
+        // 隨著關卡動態調整難度
+        function setupLevelParameters() {
+            if (level <= 2) {
+                gridCols = 3; gridRows = 2; totalCells = 6; eggCount = 3; memoryTime = 3000;
+            } else if (level <= 5) {
+                gridCols = 3; gridRows = 3; totalCells = 9; eggCount = 4; memoryTime = 2500;
+            } else if (level <= 8) {
+                gridCols = 4; gridRows = 3; totalCells = 12; eggCount = 5; memoryTime = 2000;
+            } else {
+                gridCols = 4; gridRows = 4; totalCells = 16; eggCount = 6; memoryTime = 1500;
+            }
+
+            // 動態設定 CSS Grid 版面
+            gridEl.style.gridTemplateColumns = `repeat(${gridCols}, 110px)`;
+            gridEl.style.gridTemplateRows = `repeat(${gridRows}, 110px)`;
+        }
+
+        function nextLevel() {
+            setupLevelParameters();
+            gameState = 'MEMORY';
+            instructionEl.innerHTML = `⏳ 記憶階段：請記住彩蛋位置 <span style="color:#ff6b81;">(${(memoryTime/1000).toFixed(1)}秒)</span>`;
+
+            // 隨機選出不重複的顏色與格子位置
+            let shuffledColors = [...colorPalette].sort(() => 0.5 - Math.random());
+            let selectedColors = shuffledColors.slice(0, eggCount);
+            
+            let indices = Array.from({length: totalCells}, (_, i) => i).sort(() => 0.5 - Math.random());
+            let targetIndices = indices.slice(0, eggCount);
+
+            eggs = Array(totalCells).fill(null);
+            targetIndices.forEach((cellIdx, i) => {
+                eggs[cellIdx] = selectedColors[i];
+            });
+
+            renderGrid(true); // 顯示彩蛋
+
+            // 記憶時間倒數
+            setTimeout(() => {
+                if (gameState !== 'MEMORY') return;
+                startChoosePhase();
+            }, memoryTime);
+        }
+
+        function renderGrid(showEggs) {
+            gridEl.innerHTML = '';
+            for (let i = 0; i < totalCells; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.style.width = '110px';
+                cell.style.height = '110px';
+
+                if (showEggs && eggs[i]) {
+                    const egg = document.createElement('div');
+                    egg.classList.add('egg');
+                    egg.style.backgroundColor = eggs[i].code;
+                    egg.innerText = "🥚";
+                    cell.appendChild(egg);
+                } else if (!showEggs) {
+                    // 遮蔽階段加上格子編號提示
+                    const label = document.createElement('span');
+                    label.classList.add('cell-label');
+                    label.innerText = `#${i + 1}`;
+                    cell.appendChild(label);
+                }
+
+                cell.addEventListener('click', () => handleCellClick(i));
+                gridEl.appendChild(cell);
+            }
+        }
+
+        function startChoosePhase() {
+            gameState = 'CHOOSE';
+            
+            // 從現有的彩蛋中隨機挑選一顆作為題目
+            let availableEggs = eggs.filter(egg => egg !== null);
+            targetEgg = availableEggs[Math.floor(Math.random() * availableEggs.length)];
+            
+            instructionEl.innerHTML = `🔍 請問【<span style="color:${targetEgg.code}; text-shadow: 0 1px 2px rgba(0,0,0,0.1);">${targetEgg.name}</span>】的彩蛋在哪裡？`;
+            renderGrid(false); // 遮蓋所有彩蛋
+        }
+
+        function handleCellClick(index) {
+            if (gameState !== 'CHOOSE') return;
+
+            const clickedEgg = eggs[index];
+            const cells = gridEl.children;
+            const clickedCell = cells[index];
+
+            if (clickedEgg && clickedEgg.name === targetEgg.name) {
+                // 答對了！
+                gameState = 'RESULT';
+                score += 15 * level;
+                updateStats();
+
+                instructionEl.innerHTML = "🎉 答對了！好棒的記憶力！";
+                
+                // 顯示該格正確答案
+                clickedCell.innerHTML = '';
+                const egg = document.createElement('div');
+                egg.classList.add('egg');
+                egg.style.backgroundColor = clickedEgg.code;
+                egg.innerText = "🎉";
+                clickedCell.appendChild(egg);
+
+                showFeedback("✨ +分數", clickedCell);
+
+                setTimeout(() => {
+                    level++;
+                    nextLevel();
+                }, 1300);
+            } else {
+                // 答錯了
+                gameState = 'RESULT';
+                
+                // 顯示點錯的格子
+                clickedCell.style.backgroundColor = "#ff475733";
+                
+                // 揭曉所有答案
+                renderGrid(true);
+
+                setTimeout(() => {
+                    gameOver();
+                }, 1500);
+            }
+        }
+
+        function showFeedback(text, targetElement) {
+            const rect = targetElement.getBoundingClientRect();
+            const feedback = document.createElement('div');
+            feedback.className = 'feedback-pop';
+            feedback.innerText = text;
+            feedback.style.left = `${rect.left + rect.width / 2 - 30}px`;
+            feedback.style.top = `${rect.top}px`;
+            feedback.style.color = '#ff4757';
+            document.body.appendChild(feedback);
+            setTimeout(() => feedback.remove(), 800);
+        }
+
+        function gameOver() {
+            gameOverScreen.classList.remove('hidden');
+            resultTitle.innerText = "遊戲結束！";
+            resultDesc.innerText = `你在第 ${level} 關挑戰失敗囉！最終得分：${score}\n要再挑戰一次自我嗎？`;
+        }
+    </script>
+</body>
+</html>
